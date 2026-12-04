@@ -21,26 +21,46 @@ jobs:
       - name: Run Grounded RAG, Extraction & Compliance Evaluation Harness
         run: python eval/run_eval.py
 
-  backend-build:
+  backend-build-and-test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_DB: documind_test
+          POSTGRES_USER: documind
+          POSTGRES_PASSWORD: documind_test_password
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd="pg_isready -U documind -d documind_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      POSTGRES_DB: documind_test
+      POSTGRES_USER: documind
+      POSTGRES_PASSWORD: documind_test_password
+      JWT_SECRET: ci-test-secret-key-at-least-32-bytes-long-2026
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "24"
-      - name: Compile Spring Boot Backend
-        run: ./backend/mvnw -f backend/pom.xml test-compile -B
+      - name: Run Spring Boot Backend Tests & Flyway Migrations
+        run: chmod +x backend/mvnw && ./backend/mvnw -f backend/pom.xml test -B
 
-  frontend-build:
+  frontend-build-and-test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Install & Build React Frontend
+      - name: Install, Test & Build React Frontend
         working-directory: frontend
         run: |
           npm install
+          npm test
           npm run build
