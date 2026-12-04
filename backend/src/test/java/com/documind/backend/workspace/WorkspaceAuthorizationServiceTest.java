@@ -58,9 +58,9 @@ class WorkspaceAuthorizationServiceTest {
         UUID viewerId = UUID.randomUUID();
         UUID adminId = UUID.randomUUID();
 
-        Workspace ws = new Workspace(wsId, "Legal Review", "Desc", adminId);
         User viewer = new User(viewerId, "viewer@example.com", "hash", "Viewer");
         User admin = new User(adminId, "admin@example.com", "hash", "Admin");
+        Workspace ws = new Workspace(wsId, "Legal Review", admin);
 
         when(workspaceRepository.existsById(wsId)).thenReturn(true);
         when(memberRepository.findByIdWorkspaceIdAndIdUserId(wsId, viewerId))
