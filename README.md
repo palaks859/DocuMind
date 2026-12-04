@@ -1,4 +1,4 @@
-# DocuMind — Enterprise Document Intelligence Platform
+# DocuMind â€” Enterprise Document Intelligence Platform
 
 DocuMind is a multi-service, full-stack Document Intelligence and Retrieval-Augmented Generation (RAG) platform designed for enterprise contracts, SLAs, and compliance workflows. It combines role-based workspace governance, page-aware document ingestion, pgvector semantic retrieval, citation-grounded Q&A with evidence refusal, schema-driven structured field extraction, and automated compliance checklist auditing with human-in-the-loop review.
 
@@ -6,7 +6,7 @@ DocuMind is a multi-service, full-stack Document Intelligence and Retrieval-Augm
 
 | Service | Stack | Port | Responsibilities |
 | :--- | :--- | :--- | :--- |
-| **Frontend (frontend/)** | React 19, TypeScript, Vite 6, Tailwind CSS 4, Nginx | 3000 | Split-pane document studio, workspace switcher, evidence viewer, grounded chat, extraction & compliance review UI |
+| **Frontend (frontend/)** | React 19, TypeScript, Vite 6, Tailwind CSS 4, Motion, Nginx | 3000 | Soft-indigo light/dark document studio, animated split-screen login preview, auto-provisioned workspaces, quickstart strip, prompt helper drawer |
 | **Core API (backend/)** | Java 21+, Spring Boot 4.1, Spring Security (JWT), Flyway | 8085 | Open user registration & auth, RBAC (ADMIN / REVIEWER / VIEWER), document lifecycle, audit logs, orchestration |
 | **AI Service (ai-service/)** | Python, FastAPI, PyMuPDF, python-docx, fastembed (BAAI/bge-small-en-v1.5) | 8001 | PDF/DOCX/TXT parsing, page-aware chunking, 384-d embeddings, grounded RAG synthesis, field extraction, compliance scoring |
 | **Database (postgres)** | PostgreSQL 17 + pgvector (HNSW index) | 5432 | Relational state, Flyway migrations (V1-V3), vector similarity search, audit trail |
@@ -14,7 +14,8 @@ DocuMind is a multi-service, full-stack Document Intelligence and Retrieval-Augm
 ## Key Features
 
 - **Open Registration & JWT Auth:** Any user can register an account (/api/v1/auth/register) with BCrypt password hashing, short-lived JWT access tokens, and rotating opaque refresh tokens.
-- **Workspace Governance & RBAC:** Multi-workspace isolation with ADMIN, REVIEWER, and VIEWER roles plus full workspace audit logging.
+- **Workspace Governance & Auto-Provisioning:** Automatic Default Workspace creation on registration/login, + New Workspace switcher, role badges (ADMIN / REVIEWER / VIEWER), and full workspace audit logging.
+- **Modern Soft-Indigo Studio & Guided UX:** High-contrast light/dark theme toggle, animated split-screen auth with a live studio preview, dismissible 4-step Quickstart bar, and an interactive Help & Sample Prompt drawer.
 - **Page-Aware Ingestion & Semantic Search:** Parses PDF, DOCX, and TXT files into page-numbered chunks indexed with pgvector HNSW cosine similarity.
 - **Citation-Grounded Q&A & Refusal:** Answers questions strictly from workspace documents with inline [S1] chunk citations and refuses out-of-scope queries when evidence is missing.
 - **Structured Extraction & Compliance Auditing:** Extracts schema fields (enterprise_contract_v1) and evaluates compliance checklists with confidence scores, source snippets, and human approve/reject/override controls.
