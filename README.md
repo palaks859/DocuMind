@@ -7,7 +7,7 @@ DocuMind is a multi-service, full-stack Document Intelligence and Retrieval-Augm
 | Service | Stack | Port | Responsibilities |
 | :--- | :--- | :--- | :--- |
 | **Frontend (frontend/)** | React 19, TypeScript, Vite 6, Tailwind CSS 4, Nginx | 3000 | Split-pane document studio, workspace switcher, evidence viewer, grounded chat, extraction & compliance review UI |
-| **Core API (backend/)** | Java 21+, Spring Boot 4.1, Spring Security (JWT), Flyway | 8080 | Open user registration & auth, RBAC (ADMIN / REVIEWER / VIEWER), document lifecycle, audit logs, orchestration |
+| **Core API (backend/)** | Java 21+, Spring Boot 4.1, Spring Security (JWT), Flyway | 8085 | Open user registration & auth, RBAC (ADMIN / REVIEWER / VIEWER), document lifecycle, audit logs, orchestration |
 | **AI Service (ai-service/)** | Python, FastAPI, PyMuPDF, python-docx, fastembed (BAAI/bge-small-en-v1.5) | 8001 | PDF/DOCX/TXT parsing, page-aware chunking, 384-d embeddings, grounded RAG synthesis, field extraction, compliance scoring |
 | **Database (postgres)** | PostgreSQL 17 + pgvector (HNSW index) | 5432 | Relational state, Flyway migrations (V1-V3), vector similarity search, audit trail |
 
@@ -36,7 +36,7 @@ DocuMind is a multi-service, full-stack Document Intelligence and Retrieval-Augm
 
 3. **Endpoints:**
    - Web UI: localhost:3000
-   - Backend Swagger UI: localhost:8080/swagger-ui.html
+   - Backend Swagger UI: localhost:8085/swagger-ui.html
    - AI Service OpenAPI Docs: localhost:8001/docs
 
 ## Running Tests & Evaluation Suite

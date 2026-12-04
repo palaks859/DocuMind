@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { motion, MotionConfig } from "motion/react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -21,7 +22,11 @@ import {
   Upload,
   XCircle,
 } from "lucide-react";
-import { api, getToken, setToken } from "./api";
+import { api, getStoredUser, getToken, setStoredUser, setToken, type StoredUser } from "./api";
+import { HelpDrawer } from "./components/HelpDrawer";
+import { LoginPage } from "./components/LoginPage";
+import { OnboardingStrip } from "./components/OnboardingStrip";
+import { TopBar } from "./components/TopBar";
 import type {
   ChatMessage,
   ChatSession,
@@ -36,6 +41,9 @@ import type {
 
 export default function App() {
   const [authed, setAuthed] = useState<boolean>(!!getToken());
+  const [currentUser, setCurrentUser] = useState<StoredUser | null>(() => getStoredUser());
+  const [theme, setTheme] = useState<"light" | "dark">(() => (localStorage.getItem("documind_theme") === "dark" ? "dark" : "light"));
+  const [helpOpen, setHelpOpen] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("admin@documind.local");
   const [password, setPassword] = useState("Password123!");
@@ -96,6 +104,12 @@ export default function App() {
           ? await api.login(email, password)
           : await api.register(fullName, email, password);
       setToken(res.accessToken);
+      const profile: StoredUser = res.user ?? {
+        email,
+        fullName: authMode === "register" ? fullName : email.split("@")[0],
+      };
+      setStoredUser(profile);
+      setCurrentUser(profile);
       setAuthed(true);
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : "Authentication failed");
@@ -106,18 +120,34 @@ export default function App() {
 
   function handleLogout() {
     setToken(null);
+    setStoredUser(null);
+    setCurrentUser(null);
     setAuthed(false);
     setWorkspaces([]);
     setActiveWs(null);
   }
 
   useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem("documind_theme", theme);
+  }, [theme]);
+
+  useEffect(() => {
     if (!authed) return;
     api
       .listWorkspaces()
-      .then((wsList) => {
-        setWorkspaces(wsList);
-        if (wsList.length > 0) setActiveWs(wsList[0]);
+      .then(async (wsList) => {
+        if (wsList.length > 0) {
+          setWorkspaces(wsList);
+          setActiveWs(wsList[0]);
+        } else {
+          const defaultWs = await api.createWorkspace(
+            "Default Workspace",
+            "Primary workspace for contracts and compliance"
+          );
+          setWorkspaces([defaultWs]);
+          setActiveWs(defaultWs);
+        }
       })
       .catch((err) => {
         if (String(err.message).includes("401")) handleLogout();
@@ -356,144 +386,80 @@ export default function App() {
 
   if (!authed) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-950 p-4">
-        <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900/90 p-8 shadow-2xl">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="p-2.5 rounded-xl bg-indigo-600/20 border border-indigo-500/30 text-indigo-400">
-              <ShieldCheck className="w-6 h-6" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold tracking-tight text-white">DocuMind</h1>
-              <p className="text-xs text-slate-400">Enterprise Document Intelligence Platform</p>
-            </div>
-          </div>
-
-          <div className="flex rounded-lg bg-slate-950 p-1 mb-6 border border-slate-800">
-            <button
-              type="button"
-              onClick={() => setAuthMode("login")}
-              className={`flex-1 py-1.5 text-sm font-medium rounded-md transition ${
-                authMode === "login" ? "bg-indigo-600 text-white" : "text-slate-400 hover:text-white"
-              }`}
-            >
-              Sign In
-            </button>
-            <button
-              type="button"
-              onClick={() => setAuthMode("register")}
-              className={`flex-1 py-1.5 text-sm font-medium rounded-md transition ${
-                authMode === "register" ? "bg-indigo-600 text-white" : "text-slate-400 hover:text-white"
-              }`}
-            >
-              Register
-            </button>
-          </div>
-
-          {authError && (
-            <div className="mb-4 rounded-lg border border-rose-500/30 bg-rose-950/50 px-3 py-2 text-xs text-rose-300">
-              {authError}
-            </div>
-          )}
-
-          <form onSubmit={handleAuthSubmit} className="space-y-4">
-            {authMode === "register" && (
-              <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Full Name</label>
-                <input
-                  type="text"
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
-                />
-              </div>
-            )}
-            <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">Email</label>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">Password</label>
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={authLoading}
-              className="w-full rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 py-2.5 text-sm font-semibold text-white transition"
-            >
-              {authLoading ? "Authenticating..." : authMode === "login" ? "Sign In to Workspace" : "Create Account"}
-            </button>
-          </form>
-        </div>
-      </div>
+      <MotionConfig reducedMotion="user">
+        <LoginPage
+          authMode={authMode}
+          setAuthMode={setAuthMode}
+          fullName={fullName}
+          setFullName={setFullName}
+          email={email}
+          setEmail={setEmail}
+          password={password}
+          setPassword={setPassword}
+          authError={authError}
+          authLoading={authLoading}
+          theme={theme}
+          onToggleTheme={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
+          onSubmit={handleAuthSubmit}
+        />
+      </MotionConfig>
     );
   }
-
   const latestExtraction = extractionRuns[0] ?? null;
   const latestCompliance = complianceRuns[0] ?? null;
 
   return (
-    <div className="h-screen flex flex-col bg-slate-950 text-slate-100 overflow-hidden">
-      {/* Top Navbar */}
-      <header className="h-14 border-b border-slate-800 bg-slate-900/80 px-4 flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-indigo-400" />
-            <span className="font-bold tracking-tight text-white">DocuMind</span>
-          </div>
-          <ChevronRight className="w-4 h-4 text-slate-600" />
-          <select
-            value={activeWs?.id ?? ""}
-            onChange={(e) => {
-              const found = workspaces.find((w) => w.id === e.target.value);
-              if (found) setActiveWs(found);
-            }}
-            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-slate-200 focus:border-indigo-500 focus:outline-none"
-          >
-            {workspaces.map((ws) => (
-              <option key={ws.id} value={ws.id}>
-                {ws.name} ({ws.role})
-              </option>
-            ))}
-          </select>
-        </div>
+    <div
+      style={{ backgroundColor: "var(--bg-canvas)", color: "var(--text-primary)" }}
+      className="h-screen flex flex-col overflow-hidden"
+    >
+      <TopBar
+        workspaces={workspaces}
+        activeWs={activeWs}
+        user={currentUser}
+        theme={theme}
+        onToggleTheme={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
+        onSelectWorkspace={(ws) => setActiveWs(ws)}
+        onWorkspaceCreated={(created) => {
+          setWorkspaces((prev) => [created, ...prev]);
+          setActiveWs(created);
+        }}
+        onOpenHelp={() => setHelpOpen(true)}
+        onLogout={handleLogout}
+        onError={(msg) => setBannerError(msg)}
+      />
 
-        <button
-          onClick={handleLogout}
-          className="flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-300 hover:bg-slate-800 transition"
-        >
-          <LogOut className="w-3.5 h-3.5" />
-          Sign Out
-        </button>
-      </header>
+      <OnboardingStrip
+        hasDocuments={documents.length > 0}
+        hasSelectedDoc={selectedDoc !== null}
+        hasMessages={messages.length > 0}
+        hasExtractedOrChecked={extractionRuns.length > 0 || complianceRuns.length > 0}
+      />
 
       {bannerError && (
-        <div className="bg-rose-950/90 border-b border-rose-500/40 px-4 py-2 text-xs text-rose-200 flex items-center justify-between">
+        <div className="bg-rose-600/10 border-b border-rose-500/30 px-4 py-2 text-xs text-rose-700 dark:text-rose-200 flex items-center justify-between">
           <span>{bannerError}</span>
-          <button onClick={() => setBannerError(null)} className="underline ml-4">
+          <button onClick={() => setBannerError(null)} className="underline ml-4 font-medium">
             Dismiss
           </button>
         </div>
       )}
 
+      <HelpDrawer
+        open={helpOpen}
+        onClose={() => setHelpOpen(false)}
+        onSelectPrompt={(prompt) => {
+          setActiveTab("chat");
+          setQuestionInput(prompt);
+        }}
+      />
+
       {/* Main 3-Column Studio */}
       <div className="flex-1 grid grid-cols-12 min-h-0">
         {/* Column 1: Document Sidebar (3 cols) */}
-        <aside className="col-span-3 border-r border-slate-800 bg-slate-900/40 flex flex-col min-h-0">
-          <div className="p-3 border-b border-slate-800 flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+        <aside className="col-span-3 border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-col min-h-0">
+          <div className="p-3 border-b border-[var(--border-subtle)] flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
               Documents ({documents.length})
             </span>
             <label className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 px-2.5 py-1.5 text-xs font-medium text-white transition">
@@ -511,7 +477,7 @@ export default function App() {
 
           <div className="flex-1 overflow-y-auto p-2 space-y-1.5">
             {documents.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-500">
+              <div className="p-6 text-center text-xs text-[var(--text-secondary)]">
                 Upload a PDF, DOCX, or TXT file to start indexing and querying.
               </div>
             ) : (
@@ -524,7 +490,7 @@ export default function App() {
                     className={`group rounded-xl p-2.5 cursor-pointer border transition ${
                       active
                         ? "bg-indigo-600/15 border-indigo-500/50 text-white"
-                        : "bg-slate-900/60 border-slate-800/80 text-slate-300 hover:border-slate-700"
+                        : "bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-slate-700"
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -537,13 +503,13 @@ export default function App() {
                           ev.stopPropagation();
                           handleDeleteDoc(doc.id);
                         }}
-                        className="opacity-0 group-hover:opacity-100 text-slate-500 hover:text-rose-400 transition"
+                        className="opacity-0 group-hover:opacity-100 text-[var(--text-secondary)] hover:text-rose-400 transition"
                         title="Delete document"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
-                    <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-400">
+                    <div className="mt-1.5 flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
                       <span>{doc.pageCount ?? 1} page(s)</span>
                       <span
                         className={`px-1.5 py-0.5 rounded font-medium ${
@@ -563,13 +529,13 @@ export default function App() {
         </aside>
 
         {/* Column 2: Evidence & Page-Chunk Viewer (4 cols) */}
-        <section className="col-span-4 border-r border-slate-800 bg-slate-950 flex flex-col min-h-0">
-          <div className="p-3 border-b border-slate-800 flex items-center justify-between">
+        <section className="col-span-4 border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-col min-h-0">
+          <div className="p-3 border-b border-[var(--border-subtle)] flex items-center justify-between">
             <div className="min-w-0">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                 Source Evidence Viewer
               </h2>
-              <p className="text-xs text-slate-300 truncate mt-0.5">
+              <p className="text-xs text-[var(--text-primary)] truncate mt-0.5">
                 {selectedDoc ? `${selectedDoc.filename} (${chunks.length} indexed chunks)` : "No document selected"}
               </p>
             </div>
@@ -585,7 +551,7 @@ export default function App() {
 
           <div className="flex-1 overflow-y-auto p-3 space-y-3">
             {chunks.length === 0 ? (
-              <div className="h-full flex items-center justify-center text-xs text-slate-500">
+              <div className="h-full flex items-center justify-center text-xs text-[var(--text-secondary)]">
                 Select an ingested document to inspect its page-aware passages.
               </div>
             ) : (
@@ -600,16 +566,16 @@ export default function App() {
                     className={`rounded-xl border p-3 text-xs leading-relaxed transition ${
                       isHighlighted
                         ? "border-amber-400 bg-amber-500/10 ring-2 ring-amber-400/30"
-                        : "border-slate-800 bg-slate-900/50 text-slate-300"
+                        : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
                     }`}
                   >
-                    <div className="flex items-center justify-between text-[11px] text-slate-400 mb-1.5">
+                    <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)] mb-1.5">
                       <span className="font-semibold text-indigo-300">
                         Chunk #{c.chunkIndex + 1} · Page {c.pageNumber ?? c.pageStart ?? 1}
                       </span>
                       <span>{c.tokenCount} tokens</span>
                     </div>
-                    <p className="whitespace-pre-wrap text-slate-200">{c.content}</p>
+                    <p className="whitespace-pre-wrap text-[var(--text-primary)]">{c.content}</p>
                   </div>
                 );
               })
@@ -618,9 +584,9 @@ export default function App() {
         </section>
 
         {/* Column 3: Intelligence Workbench (5 cols) */}
-        <section className="col-span-5 bg-slate-900/30 flex flex-col min-h-0">
+        <section className="col-span-5 bg-[var(--bg-canvas)] flex flex-col min-h-0">
           {/* Workbench Tabs */}
-          <div className="border-b border-slate-800 px-3 pt-2 flex gap-1 shrink-0">
+          <div className="border-b border-[var(--border-subtle)] px-3 pt-2 flex gap-1 shrink-0">
             {[
               { id: "chat", label: "Grounded Q&A", icon: MessageSquare },
               { id: "extract", label: "Field Extraction", icon: Database },
@@ -636,7 +602,7 @@ export default function App() {
                   className={`flex items-center gap-1.5 px-3 py-2 text-xs font-medium border-b-2 transition ${
                     active
                       ? "border-indigo-500 text-white"
-                      : "border-transparent text-slate-400 hover:text-slate-200"
+                      : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -651,7 +617,7 @@ export default function App() {
             <div className="flex-1 flex flex-col min-h-0">
               <div className="flex-1 overflow-y-auto p-4 space-y-4">
                 {messages.length === 0 && (
-                  <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 text-xs text-slate-400">
+                  <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 text-xs text-[var(--text-secondary)]">
                     Ask any question across your workspace documents. Every claim includes clickable source citations, and out-of-scope questions trigger strict evidence refusal.
                   </div>
                 )}
@@ -662,11 +628,11 @@ export default function App() {
                     className={`rounded-2xl p-3.5 text-xs ${
                       m.role === "USER"
                         ? "bg-indigo-600/20 border border-indigo-500/30 ml-8 text-slate-100"
-                        : "bg-slate-900 border border-slate-800 mr-4 text-slate-200"
+                        : "bg-[var(--bg-surface)] border border-[var(--border-subtle)] mr-4 text-[var(--text-primary)]"
                     }`}
                   >
                     <div className="flex items-center justify-between mb-1.5">
-                      <span className="font-semibold text-[11px] uppercase tracking-wider text-slate-400">
+                      <span className="font-semibold text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
                         {m.role === "USER" ? "You" : `DocuMind (${m.modelProvider ?? "grounded"})`}
                       </span>
                       {m.role === "ASSISTANT" && m.foundAnswer === false && (
@@ -679,15 +645,15 @@ export default function App() {
                     <p className="leading-relaxed whitespace-pre-wrap">{m.content}</p>
 
                     {m.citations && m.citations.length > 0 && (
-                      <div className="mt-3 pt-2.5 border-t border-slate-800 space-y-1.5">
-                        <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      <div className="mt-3 pt-2.5 border-t border-[var(--border-subtle)] space-y-1.5">
+                        <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                           Verified Sources (Click to inspect passage)
                         </div>
                         {m.citations.map((cite, idx) => (
                           <button
                             key={cite.id}
                             onClick={() => jumpToChunk(cite.documentId, cite.chunkId)}
-                            className="w-full text-left rounded-lg border border-slate-700/80 bg-slate-950/80 hover:border-amber-400/60 p-2 transition"
+                            className="w-full text-left rounded-lg border border-slate-700/80 bg-[var(--bg-subtle)] hover:border-amber-400/60 p-2 transition"
                           >
                             <div className="flex items-center justify-between text-[11px] font-medium text-amber-300">
                               <span>
@@ -695,7 +661,7 @@ export default function App() {
                               </span>
                               <span>{(cite.relevanceScore * 100).toFixed(1)}% match</span>
                             </div>
-                            <p className="text-[11px] text-slate-400 line-clamp-2 mt-0.5">
+                            <p className="text-[11px] text-[var(--text-secondary)] line-clamp-2 mt-0.5">
                               "{cite.quotedText}"
                             </p>
                           </button>
@@ -708,7 +674,7 @@ export default function App() {
                         <button
                           onClick={() => handleFeedback(m.id, "HELPFUL")}
                           className={`p-1 rounded hover:bg-slate-800 ${
-                            m.feedback === "HELPFUL" ? "text-emerald-400" : "text-slate-500"
+                            m.feedback === "HELPFUL" ? "text-emerald-400" : "text-[var(--text-secondary)]"
                           }`}
                           title="Helpful answer"
                         >
@@ -717,7 +683,7 @@ export default function App() {
                         <button
                           onClick={() => handleFeedback(m.id, "NOT_HELPFUL")}
                           className={`p-1 rounded hover:bg-slate-800 ${
-                            m.feedback === "NOT_HELPFUL" ? "text-rose-400" : "text-slate-500"
+                            m.feedback === "NOT_HELPFUL" ? "text-rose-400" : "text-[var(--text-secondary)]"
                           }`}
                           title="Not helpful"
                         >
@@ -729,14 +695,14 @@ export default function App() {
                 ))}
               </div>
 
-              <form onSubmit={handleAskQuestion} className="p-3 border-t border-slate-800 flex gap-2">
+              <form onSubmit={handleAskQuestion} className="p-3 border-t border-[var(--border-subtle)] flex gap-2">
                 <input
                   type="text"
                   value={questionInput}
                   onChange={(e) => setQuestionInput(e.target.value)}
                   placeholder="Ask a grounded question about workspace documents..."
                   disabled={asking}
-                  className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none"
+                  className="flex-1 rounded-xl border border-slate-700 bg-[var(--bg-surface)] px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none"
                 />
                 <button
                   type="submit"
@@ -753,17 +719,17 @@ export default function App() {
           {/* TAB 2: Structured Field Extraction */}
           {activeTab === "extract" && (
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
-              <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3 space-y-2.5">
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-white">Run Schema Extraction</span>
-                  <span className="text-[11px] text-slate-400">{selectedDoc?.filename ?? "Select a doc"}</span>
+                  <span className="text-[11px] text-[var(--text-secondary)]">{selectedDoc?.filename ?? "Select a doc"}</span>
                 </div>
                 <div className="flex gap-2">
                   <input
                     type="text"
                     value={schemaName}
                     onChange={(e) => setSchemaName(e.target.value)}
-                    className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
+                    className="flex-1 rounded-lg border border-slate-700 bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs text-white"
                     placeholder="Schema name (e.g. enterprise_contract_v1)"
                   />
                   <button
@@ -779,9 +745,9 @@ export default function App() {
 
               {latestExtraction ? (
                 <div className="space-y-2.5">
-                  <div className="flex items-center justify-between text-[11px] text-slate-400">
+                  <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
                     <span>
-                      Schema: <strong className="text-slate-200">{latestExtraction.schemaName}</strong>
+                      Schema: <strong className="text-[var(--text-primary)]">{latestExtraction.schemaName}</strong>
                     </span>
                     <span>Provider: {latestExtraction.modelProvider}</span>
                   </div>
@@ -789,13 +755,13 @@ export default function App() {
                   {latestExtraction.fields.map((field) => (
                     <div
                       key={field.id}
-                      className="rounded-xl border border-slate-800 bg-slate-900/60 p-3 text-xs space-y-2"
+                      className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs space-y-2"
                     >
                       <div className="flex items-center justify-between">
                         <span className="font-mono font-semibold text-indigo-300">{field.fieldName}</span>
                         <div className="flex items-center gap-2">
                           {field.confidence !== null && (
-                            <span className="text-[11px] text-slate-400">
+                            <span className="text-[11px] text-[var(--text-secondary)]">
                               {(Number(field.confidence) * 100).toFixed(0)}% conf
                             </span>
                           )}
@@ -807,7 +773,7 @@ export default function App() {
                                 ? "bg-rose-500/20 text-rose-300"
                                 : field.reviewStatus === "EDITED"
                                 ? "bg-sky-500/20 text-sky-300"
-                                : "bg-slate-800 text-slate-300"
+                                : "bg-slate-800 text-[var(--text-primary)]"
                             }`}
                           >
                             {field.reviewStatus}
@@ -821,7 +787,7 @@ export default function App() {
                             type="text"
                             value={editValueText}
                             onChange={(e) => setEditValueText(e.target.value)}
-                            className="flex-1 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-white"
+                            className="flex-1 rounded border border-slate-700 bg-[var(--bg-surface)] px-2 py-1 text-xs text-white"
                           />
                           <button
                             onClick={() => handleFieldReview(field.id, "EDITED", editValueText)}
@@ -831,7 +797,7 @@ export default function App() {
                           </button>
                           <button
                             onClick={() => setEditingFieldId(null)}
-                            className="rounded bg-slate-800 px-2 py-1 text-[11px] text-slate-300"
+                            className="rounded bg-slate-800 px-2 py-1 text-[11px] text-[var(--text-primary)]"
                           >
                             Cancel
                           </button>
@@ -840,7 +806,7 @@ export default function App() {
                         <div className="font-medium text-white">
                           {field.fieldValue !== null && field.fieldValue !== undefined
                             ? String(field.fieldValue)
-                            : <span className="italic text-slate-500">Not found in document</span>}
+                            : <span className="italic text-[var(--text-secondary)]">Not found in document</span>}
                         </div>
                       )}
 
@@ -880,7 +846,7 @@ export default function App() {
                   ))}
                 </div>
               ) : (
-                <div className="text-center text-xs text-slate-500 py-8">
+                <div className="text-center text-xs text-[var(--text-secondary)] py-8">
                   Click "Extract Fields" to extract structured contract attributes with confidence scores.
                 </div>
               )}
@@ -890,7 +856,7 @@ export default function App() {
           {/* TAB 3: Compliance Checklists */}
           {activeTab === "compliance" && (
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
-              <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3 space-y-2.5">
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-white">Compliance Checklist Evaluation</span>
                   <button
@@ -902,21 +868,21 @@ export default function App() {
                 </div>
 
                 {showNewChecklist && (
-                  <form onSubmit={handleCreateChecklist} className="space-y-2 border-t border-slate-800 pt-2">
+                  <form onSubmit={handleCreateChecklist} className="space-y-2 border-t border-[var(--border-subtle)] pt-2">
                     <input
                       type="text"
                       required
                       value={newChecklistName}
                       onChange={(e) => setNewChecklistName(e.target.value)}
                       placeholder="Checklist Name (e.g. SOC2 Vendor Review)"
-                      className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
+                      className="w-full rounded border border-slate-700 bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs text-white"
                     />
                     <textarea
                       rows={3}
                       value={newCriteriaText}
                       onChange={(e) => setNewCriteriaText(e.target.value)}
                       placeholder="Criterion | Description (one per line)"
-                      className="w-full rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
+                      className="w-full rounded border border-slate-700 bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs text-white"
                     />
                     <button
                       type="submit"
@@ -931,7 +897,7 @@ export default function App() {
                   <select
                     value={selectedChecklistId}
                     onChange={(e) => setSelectedChecklistId(e.target.value)}
-                    className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
+                    className="flex-1 rounded-lg border border-slate-700 bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs text-white"
                   >
                     {checklists.length === 0 && <option value="">No checklists yet — create one above</option>}
                     {checklists.map((cl) => (
@@ -955,7 +921,7 @@ export default function App() {
                   {latestCompliance.results.map((res) => (
                     <div
                       key={res.id}
-                      className="rounded-xl border border-slate-800 bg-slate-900/60 p-3 text-xs space-y-2"
+                      className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 text-xs space-y-2"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-semibold text-white">{res.criterion}</span>
@@ -975,7 +941,7 @@ export default function App() {
                         </span>
                       </div>
 
-                      {res.explanation && <p className="text-slate-300">{res.explanation}</p>}
+                      {res.explanation && <p className="text-[var(--text-primary)]">{res.explanation}</p>}
 
                       {res.evidence && (
                         <button
@@ -987,7 +953,7 @@ export default function App() {
                       )}
 
                       <div className="pt-1 flex items-center gap-1.5">
-                        <span className="text-[10px] text-slate-500 mr-1">Reviewer Override:</span>
+                        <span className="text-[10px] text-[var(--text-secondary)] mr-1">Reviewer Override:</span>
                         {(["PASS", "FAIL", "UNCLEAR"] as const).map((status) => (
                           <button
                             key={status}
@@ -995,7 +961,7 @@ export default function App() {
                             className={`px-2 py-0.5 rounded text-[10px] border transition ${
                               res.outcome === status
                                 ? "border-indigo-500 bg-indigo-600/20 text-white"
-                                : "border-slate-700 text-slate-400 hover:text-white"
+                                : "border-slate-700 text-[var(--text-secondary)] hover:text-white"
                             }`}
                           >
                             {status}
@@ -1006,7 +972,7 @@ export default function App() {
                   ))}
                 </div>
               ) : (
-                <div className="text-center text-xs text-slate-500 py-8">
+                <div className="text-center text-xs text-[var(--text-secondary)] py-8">
                   Select a checklist and click "Run Audit" to evaluate compliance rules against the document.
                 </div>
               )}
@@ -1022,7 +988,7 @@ export default function App() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Semantic search across all workspace documents..."
-                  className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none"
+                  className="flex-1 rounded-xl border border-slate-700 bg-[var(--bg-surface)] px-3 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none"
                 />
                 <button
                   type="submit"
@@ -1038,7 +1004,7 @@ export default function App() {
                   <button
                     key={hit.chunkId}
                     onClick={() => jumpToChunk(hit.documentId, hit.chunkId)}
-                    className="w-full text-left rounded-xl border border-slate-800 bg-slate-900/60 hover:border-indigo-500/50 p-3 text-xs transition"
+                    className="w-full text-left rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-indigo-500/50 p-3 text-xs transition"
                   >
                     <div className="flex items-center justify-between text-[11px] font-semibold text-indigo-300 mb-1">
                       <span>
@@ -1046,7 +1012,7 @@ export default function App() {
                       </span>
                       <span className="text-emerald-400">{(hit.similarityScore * 100).toFixed(1)}% cosine</span>
                     </div>
-                    <p className="text-slate-300 line-clamp-3">{hit.content}</p>
+                    <p className="text-[var(--text-primary)] line-clamp-3">{hit.content}</p>
                   </button>
                 ))}
               </div>

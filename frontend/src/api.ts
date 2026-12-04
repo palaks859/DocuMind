@@ -14,6 +14,13 @@ import type {
 } from "./types";
 
 const TOKEN_KEY = "documind_access_token";
+const USER_KEY = "documind_user_profile";
+
+export interface StoredUser {
+  id?: string;
+  email: string;
+  fullName: string;
+}
 
 export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
@@ -22,6 +29,20 @@ export function getToken(): string | null {
 export function setToken(token: string | null) {
   if (token) localStorage.setItem(TOKEN_KEY, token);
   else localStorage.removeItem(TOKEN_KEY);
+}
+
+export function getStoredUser(): StoredUser | null {
+  try {
+    const raw = localStorage.getItem(USER_KEY);
+    return raw ? (JSON.parse(raw) as StoredUser) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredUser(user: StoredUser | null) {
+  if (user) localStorage.setItem(USER_KEY, JSON.stringify(user));
+  else localStorage.removeItem(USER_KEY);
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {

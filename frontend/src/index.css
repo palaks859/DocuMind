@@ -1,1 +1,72 @@
 @import "tailwindcss";
+
+:root {
+  --bg-canvas: #f6f7fb;
+  --bg-surface: #ffffff;
+  --bg-subtle: #eef0f8;
+  --bg-elevated: #ffffff;
+  --border-subtle: #e2e6f3;
+  --border-strong: #cbd2e8;
+  --text-primary: #090d16;
+  --text-secondary: #1e293b;
+  --text-muted: #475569;
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-soft: #eef2ff;
+  --accent-text: #3730a3;
+  --hero-gradient: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 50%, #f5f3ff 100%);
+}
+
+[data-theme="dark"] {
+  --bg-canvas: #090d16;
+  --bg-surface: #0f1624;
+  --bg-subtle: #161f33;
+  --bg-elevated: #1a243b;
+  --border-subtle: #1e293b;
+  --border-strong: #334155;
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --accent: #6366f1;
+  --accent-hover: #4f46e5;
+  --accent-soft: rgba(99, 102, 241, 0.16);
+  --accent-text: #c7d2fe;
+  --hero-gradient: linear-gradient(135deg, #111827 0%, #1e1b4b 50%, #0f172a 100%);
+}
+
+body {
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.dm-card p,
+.dm-card-active p,
+.dm-card span,
+.dm-card-active span {
+  color: var(--text-primary);
+}
+.dm-input,
+input.dm-input,
+textarea.dm-input,
+select.dm-input {
+  color: var(--text-primary) !important;
+  caret-color: var(--accent);
+}
+
+.dm-input::placeholder,
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted) !important;
+  opacity: 1 !important;
+}

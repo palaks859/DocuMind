@@ -66,3 +66,5 @@ powershell-session-history.txt
 *.bak
 *.backup
 *.backup.*
+
+*.tsbuildinfo
