@@ -191,7 +191,7 @@ export default function App() {
 
   async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (!file || !activeWs) return;
+    if (!file) return; if (!activeWs) { setBannerError("Create or select a workspace in the top bar before uploading documents."); e.target.value = ""; return; }
     setUploading(true);
     setBannerError(null);
     try {
