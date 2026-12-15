@@ -116,8 +116,9 @@ public class ChatService {
 
         // 1. Embed query and retrieve top-K chunks via pgvector
         List<Double> queryVec = aiServiceClient.embedQuery(request.question());
-        List<DocumentChunkVectorRepository.SemanticChunkHit> hits = vectorRepository.searchSimilarChunks(
-                workspaceId, queryVec, request.resolvedTopK(), request.documentIds()
+        int candidateK = Math.max(request.resolvedTopK() * 3, 12);
+        List<DocumentChunkVectorRepository.SemanticChunkHit> hits = vectorRepository.searchHybridChunks(
+                workspaceId, request.question(), queryVec, candidateK, request.documentIds()
         );
 
         List<AiServiceClient.RagContextChunkPayload> contextChunks = hits.stream()
@@ -188,7 +189,8 @@ public class ChatService {
 
         return new ChatTurnResponse(
                 ChatMessageResponse.from(userMsg, List.of()),
-                ChatMessageResponse.from(assistantMsg, savedCitations)
+                ChatMessageResponse.from(assistantMsg, savedCitations),
+                ragResult.agent_trace()
         );
     }
 

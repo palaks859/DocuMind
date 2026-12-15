@@ -1,7 +1,7 @@
-from fastapi.testclient import TestClient
+﻿from fastapi.testclient import TestClient
 from app.main import app
 
-client = TestClient(app)
+client = TestClient(app, headers={"X-Internal-Service-Token": "documind-internal-dev-token-2026"})
 
 
 def test_rag_answers_with_citations_when_evidence_matches():
@@ -55,3 +55,9 @@ def test_rag_refuses_when_no_relevant_evidence():
     body = res.json()
     assert body["found_answer"] is False
     assert body["citations"] == []
+
+
+def test_internal_service_token_rejects_unauthorized_requests():
+    unauth_client = TestClient(app)
+    res = unauth_client.post("/api/v1/embeddings", json={"texts": ["hello"], "is_query": True})
+    assert res.status_code == 401

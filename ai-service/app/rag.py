@@ -3,6 +3,7 @@ import re
 from typing import List
 import httpx
 from app.config import settings
+from app.reranker import apply_hybrid_rrf, rerank_chunks
 from app.schemas import RagAnswerRequest, RagAnswerResponse, RagCitationOut, RagContextChunk
 
 
@@ -30,10 +31,11 @@ Rules:
 
 
 def _format_passage_ref(chunk: RagContextChunk) -> str:
+    section_part = f" [{chunk.section_heading}]" if chunk.section_heading else ""
     if chunk.page_start and chunk.page_end and chunk.page_start != chunk.page_end:
-        return f"{chunk.document_filename} (Pages {chunk.page_start}-{chunk.page_end}, Chunk #{chunk.chunk_index + 1})"
+        return f"{chunk.document_filename}{section_part} (Pages {chunk.page_start}-{chunk.page_end}, Chunk #{chunk.chunk_index + 1})"
     page = chunk.page_number or chunk.page_start or 1
-    return f"{chunk.document_filename} (Page {page}, Chunk #{chunk.chunk_index + 1})"
+    return f"{chunk.document_filename}{section_part} (Page {page}, Chunk #{chunk.chunk_index + 1})"
 
 
 def _build_citation(chunk: RagContextChunk, quote: str) -> RagCitationOut:
@@ -100,7 +102,7 @@ def _llm_grounded_answer(request: RagAnswerRequest, relevant: List[RagContextChu
             messages.append({"role": role, "content": turn.content})
 
     user_prompt = (
-        f"Workspace Document Excerpts:\n\n" + "\n\n---\n\n".join(context_blocks)
+        "Workspace Document Excerpts:\n\n" + "\n\n---\n\n".join(context_blocks)
         + f"\n\nQuestion: {request.question}"
     )
     messages.append({"role": "user", "content": user_prompt})
@@ -158,9 +160,32 @@ def _llm_grounded_answer(request: RagAnswerRequest, relevant: List[RagContextChu
     )
 
 
+def prepare_ranked_chunks(
+    question: str,
+    chunks: List[RagContextChunk],
+    min_similarity: float,
+    use_hybrid: bool = True,
+    use_reranker: bool = True,
+    top_n: int = 5,
+) -> List[RagContextChunk]:
+    candidates = list(chunks)
+    if use_hybrid and len(candidates) > 1:
+        candidates = apply_hybrid_rrf(question, candidates)
+    if use_reranker and len(candidates) > 1:
+        candidates = rerank_chunks(question, candidates, top_n=max(top_n, 5))
+    return [c for c in candidates if c.similarity_score >= min_similarity][:top_n]
+
+
 def generate_grounded_answer(request: RagAnswerRequest) -> RagAnswerResponse:
     threshold = request.min_similarity if request.min_similarity is not None else settings.rag_min_similarity
-    relevant = [c for c in request.chunks if c.similarity_score >= threshold]
+    relevant = prepare_ranked_chunks(
+        question=request.question,
+        chunks=request.chunks,
+        min_similarity=threshold,
+        use_hybrid=request.use_hybrid,
+        use_reranker=request.use_reranker,
+        top_n=5,
+    )
 
     if not relevant:
         return RagAnswerResponse(

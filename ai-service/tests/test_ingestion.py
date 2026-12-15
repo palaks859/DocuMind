@@ -1,11 +1,11 @@
-from io import BytesIO
+﻿from io import BytesIO
 import numpy as np
 import pymupdf
 from docx import Document as DocxDocument
 from fastapi.testclient import TestClient
 from app.main import app
 
-client = TestClient(app)
+client = TestClient(app, headers={"X-Internal-Service-Token": "documind-internal-dev-token-2026"})
 
 
 def _make_sample_pdf() -> bytes:
@@ -99,3 +99,4 @@ def test_semantic_embedding_similarity():
     q_vec = np.array(query_res.json()["embeddings"][0])
     scores = p_vecs @ q_vec
     assert scores[0] > scores[1]
+

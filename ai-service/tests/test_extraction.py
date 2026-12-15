@@ -1,7 +1,7 @@
-from fastapi.testclient import TestClient
+﻿from fastapi.testclient import TestClient
 from app.main import app
 
-client = TestClient(app)
+client = TestClient(app, headers={"X-Internal-Service-Token": "documind-internal-dev-token-2026"})
 
 
 def test_structured_field_extraction_finds_sla_and_governing_law():
@@ -61,3 +61,4 @@ def test_compliance_checklist_evaluates_pass_and_unclear():
     by_id = {r["checklist_item_id"]: r for r in res.json()["results"]}
     assert by_id["aaaa1111-1111-1111-1111-111111111111"]["outcome"] == "PASS"
     assert by_id["bbbb2222-2222-2222-2222-222222222222"]["outcome"] == "UNCLEAR"
+

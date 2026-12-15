@@ -6,7 +6,9 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -54,6 +56,35 @@ public class ChatController {
                                                         @Valid @RequestBody AskQuestionRequest request) {
         return ResponseEntity.ok(chatService.askQuestion(
                 workspaceId, sessionId, currentUserService.getCurrentUserId(), request));
+    }
+
+    
+    @PostMapping(value = "/sessions/{sessionId}/messages/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    @Operation(summary = "Stream agent reasoning steps, answer tokens, and final citations over SSE (VIEWER+)")
+    public SseEmitter streamQuestion(@PathVariable UUID workspaceId,
+                                     @PathVariable UUID sessionId,
+                                     @Valid @RequestBody AskQuestionRequest request) {
+        UUID userId = currentUserService.getCurrentUserId();
+        SseEmitter emitter = new SseEmitter(60_000L);
+        try {
+            ChatTurnResponse turn = chatService.askQuestion(workspaceId, sessionId, userId, request);
+            if (turn.agentTrace() != null && turn.agentTrace().steps() != null) {
+                for (var step : turn.agentTrace().steps()) {
+                    emitter.send(SseEmitter.event().name("step").data(step));
+                }
+            }
+            String answer = turn.assistantMessage().content() != null ? turn.assistantMessage().content() : "";
+            String[] words = answer.split(" ");
+            for (int i = 0; i < words.length; i++) {
+                String token = (i == 0 ? "" : " ") + words[i];
+                emitter.send(SseEmitter.event().name("token").data(java.util.Map.of("text", token)));
+            }
+            emitter.send(SseEmitter.event().name("complete").data(turn));
+            emitter.complete();
+        } catch (Exception ex) {
+            emitter.completeWithError(ex);
+        }
+        return emitter;
     }
 
     @PatchMapping("/messages/{messageId}/feedback")

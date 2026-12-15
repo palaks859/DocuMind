@@ -1,4 +1,4 @@
-services:
+﻿services:
   postgres:
     image: pgvector/pgvector:pg17
     container_name: documind-postgres
@@ -25,6 +25,7 @@ services:
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_BASE_URL: ${LLM_BASE_URL:-https://api.openai.com/v1}
       LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-documind-internal-dev-token-2026}
     ports:
       - "8001:8001"
     volumes:
@@ -45,7 +46,8 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-documind_dev_password}
       APP_JWT_SECRET: ${APP_JWT_SECRET:-change-this-256-bit-secret-key-for-production-environments-now}
       APP_STORAGE_LOCAL_ROOT: /data/uploads
-      APP_AI_SERVICE_BASE_URL: http://ai-service:8001
+      AI_SERVICE_URL: http://ai-service:8001
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:-documind-internal-dev-token-2026}
     ports:
       - "8085:8080"
     volumes:
@@ -63,3 +65,4 @@ services:
 volumes:
   pgdata:
   uploads:
+

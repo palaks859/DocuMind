@@ -14,6 +14,7 @@ class DocumentChunkOut(BaseModel):
     page_number: Optional[int] = Field(None, ge=1)
     page_start: Optional[int] = Field(None, ge=1)
     page_end: Optional[int] = Field(None, ge=1)
+    section_heading: Optional[str] = None
     start_offset: int = Field(..., ge=0)
     end_offset: int = Field(..., ge=0)
     embedding: List[float] = Field(default_factory=list)
@@ -58,6 +59,7 @@ class RagContextChunk(BaseModel):
     page_number: Optional[int] = None
     page_start: Optional[int] = None
     page_end: Optional[int] = None
+    section_heading: Optional[str] = None
     content: str
     similarity_score: float
 
@@ -72,6 +74,9 @@ class RagAnswerRequest(BaseModel):
     chunks: List[RagContextChunk] = Field(default_factory=list)
     history: List[RagHistoryTurn] = Field(default_factory=list)
     min_similarity: Optional[float] = Field(None, ge=0.0, le=1.0)
+    use_hybrid: bool = True
+    use_reranker: bool = True
+    use_agent: bool = True
 
 
 class RagCitationOut(BaseModel):
@@ -86,6 +91,26 @@ class RagCitationOut(BaseModel):
     relevance_score: float
 
 
+
+
+class AgentStepOut(BaseModel):
+    step_index: int
+    stage: str
+    tool_name: str
+    detail: str
+    duration_ms: float
+    items_found: int = 0
+
+
+class AgentTraceOut(BaseModel):
+    route: str
+    sub_queries: List[str] = Field(default_factory=list)
+    tools_invoked: List[str] = Field(default_factory=list)
+    claims_checked: int = 0
+    unsupported_claims_removed: int = 0
+    guardrail_triggered: Optional[str] = None
+    steps: List[AgentStepOut] = Field(default_factory=list)
+
 class RagAnswerResponse(BaseModel):
     answer: str
     found_answer: bool
@@ -93,6 +118,7 @@ class RagAnswerResponse(BaseModel):
     model_provider: str
     model_name: str
     citations: List[RagCitationOut] = Field(default_factory=list)
+    agent_trace: Optional[AgentTraceOut] = None
 
 
 class DocumentChunkInput(BaseModel):
@@ -101,6 +127,7 @@ class DocumentChunkInput(BaseModel):
     page_number: Optional[int] = None
     page_start: Optional[int] = None
     page_end: Optional[int] = None
+    section_heading: Optional[str] = None
     content: str
 
 

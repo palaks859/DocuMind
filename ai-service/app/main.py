@@ -1,10 +1,16 @@
-from typing import Optional
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+import json
+import logging
+import time
+from collections import defaultdict, deque
+from typing import Deque, Dict, Optional
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
+from fastapi.responses import JSONResponse, StreamingResponse
 from app.chunker import chunk_pages
 from app.config import settings
 from app.embeddings import embed_texts
 from app.extraction import evaluate_compliance_checklist, extract_structured_fields
 from app.parsers import parse_document_bytes
+from app.agent import run_agentic_rag, stream_agent_rag_events
 from app.rag import generate_grounded_answer
 from app.schemas import (
     ComplianceEvaluateRequest,
@@ -25,6 +31,40 @@ app = FastAPI(
     description="Document parsing, page-aware chunking, BGE-small embeddings, grounded RAG, extraction, and compliance microservice",
 )
 
+def verify_internal_token(x_internal_service_token: Optional[str] = Header(default=None)) -> None:
+    expected = (settings.internal_service_token or "").strip()
+    if expected and x_internal_service_token != expected:
+        raise HTTPException(status_code=401, detail="Invalid or missing X-Internal-Service-Token")
+
+logger = logging.getLogger("documind.ai")
+logging.basicConfig(level=logging.INFO, format="%(message)s")
+_RATE_BUCKETS: Dict[str, Deque[float]] = defaultdict(deque)
+RATE_LIMIT_PER_MIN = 120
+
+
+@app.middleware("http")
+async def rate_limit_and_log_middleware(request: Request, call_next):
+    start = time.perf_counter()
+    client_ip = request.client.host if request.client else "unknown"
+    now = time.time()
+    bucket = _RATE_BUCKETS[client_ip]
+    while bucket and now - bucket[0] > 60.0:
+        bucket.popleft()
+    if len(bucket) >= RATE_LIMIT_PER_MIN:
+        return JSONResponse(status_code=429, content={"detail": "Rate limit exceeded (120 req/min)"})
+    bucket.append(now)
+
+    response = await call_next(request)
+    elapsed_ms = round((time.perf_counter() - start) * 1000.0, 2)
+    logger.info(json.dumps({
+        "service": "documind-ai-service",
+        "method": request.method,
+        "path": request.url.path,
+        "status_code": response.status_code,
+        "latency_ms": elapsed_ms,
+    }))
+    return response
+
 
 @app.get("/health")
 def health() -> dict:
@@ -37,7 +77,7 @@ def health() -> dict:
     }
 
 
-@app.post("/api/v1/embeddings", response_model=EmbedResponse)
+@app.post("/api/v1/embeddings", response_model=EmbedResponse, dependencies=[Depends(verify_internal_token)])
 def create_embeddings(payload: EmbedRequest) -> EmbedResponse:
     vectors = embed_texts(payload.texts, is_query=payload.is_query)
     return EmbedResponse(
@@ -48,22 +88,29 @@ def create_embeddings(payload: EmbedRequest) -> EmbedResponse:
     )
 
 
-@app.post("/api/v1/rag/answer", response_model=RagAnswerResponse)
+@app.post("/api/v1/rag/answer", response_model=RagAnswerResponse, dependencies=[Depends(verify_internal_token)])
 def answer_question(payload: RagAnswerRequest) -> RagAnswerResponse:
+    if payload.use_agent:
+        return run_agentic_rag(payload)
     return generate_grounded_answer(payload)
 
 
-@app.post("/api/v1/extract/fields", response_model=FieldExtractResponse)
+@app.post("/api/v1/rag/stream", dependencies=[Depends(verify_internal_token)])
+def stream_answer_question(payload: RagAnswerRequest) -> StreamingResponse:
+    return StreamingResponse(stream_agent_rag_events(payload), media_type="text/event-stream")
+
+
+@app.post("/api/v1/extract/fields", response_model=FieldExtractResponse, dependencies=[Depends(verify_internal_token)])
 def extract_fields(payload: FieldExtractRequest) -> FieldExtractResponse:
     return extract_structured_fields(payload)
 
 
-@app.post("/api/v1/compliance/evaluate", response_model=ComplianceEvaluateResponse)
+@app.post("/api/v1/compliance/evaluate", response_model=ComplianceEvaluateResponse, dependencies=[Depends(verify_internal_token)])
 def evaluate_compliance(payload: ComplianceEvaluateRequest) -> ComplianceEvaluateResponse:
     return evaluate_compliance_checklist(payload)
 
 
-@app.post("/api/v1/ingest/parse", response_model=IngestResponse)
+@app.post("/api/v1/ingest/parse", response_model=IngestResponse, dependencies=[Depends(verify_internal_token)])
 async def ingest_uploaded_file(
     file: UploadFile = File(...),
     chunk_size: Optional[int] = Form(None),
@@ -102,7 +149,7 @@ async def ingest_uploaded_file(
     )
 
 
-@app.post("/api/v1/ingest/from-storage", response_model=IngestResponse)
+@app.post("/api/v1/ingest/from-storage", response_model=IngestResponse, dependencies=[Depends(verify_internal_token)])
 def ingest_from_local_storage(payload: StorageIngestRequest) -> IngestResponse:
     c_size = payload.chunk_size or settings.default_chunk_size
     c_overlap = payload.chunk_overlap if payload.chunk_overlap is not None else settings.default_chunk_overlap
@@ -139,3 +186,4 @@ def ingest_from_local_storage(payload: StorageIngestRequest) -> IngestResponse:
         embedding_dimension=settings.embedding_dimension,
         chunks=chunks,
     )
+

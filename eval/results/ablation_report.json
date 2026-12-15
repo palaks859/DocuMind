@@ -1,0 +1,150 @@
+{
+  "dataset_size": 42,
+  "ablation": [
+    {
+      "stage": "1. Vector-only (BGE-small)",
+      "total_questions": 42,
+      "answerable_questions": 34,
+      "unanswerable_questions": 8,
+      "retrieval_hit_at_3": 1.0,
+      "mrr_at_3": 0.9118,
+      "answer_accuracy": 1.0,
+      "citation_accuracy": 1.0,
+      "refusal_accuracy": 0.875,
+      "p50_latency_ms": 7.77,
+      "p95_latency_ms": 9.16,
+      "unsupported_claims_pruned": 0,
+      "cost_per_query_usd": 0.0,
+      "failures": [
+        {
+          "id": "rag-42",
+          "category": "unanswerable",
+          "question": "What is the exact price of Bitcoin guaranteed by the SLA?",
+          "expected_found": false,
+          "got_found": true,
+          "got_answer": "Enterprise SLA & Indemnity Agreement: Governing Law is Delaware. [S1]"
+        }
+      ]
+    },
+    {
+      "stage": "2. + Hybrid RRF (Dense + BM25)",
+      "total_questions": 42,
+      "answerable_questions": 34,
+      "unanswerable_questions": 8,
+      "retrieval_hit_at_3": 1.0,
+      "mrr_at_3": 0.8971,
+      "answer_accuracy": 1.0,
+      "citation_accuracy": 1.0,
+      "refusal_accuracy": 0.875,
+      "p50_latency_ms": 8.44,
+      "p95_latency_ms": 10.81,
+      "unsupported_claims_pruned": 0,
+      "cost_per_query_usd": 0.0,
+      "failures": [
+        {
+          "id": "rag-42",
+          "category": "unanswerable",
+          "question": "What is the exact price of Bitcoin guaranteed by the SLA?",
+          "expected_found": false,
+          "got_found": true,
+          "got_answer": "Enterprise SLA & Indemnity Agreement: Governing Law is Delaware. [S1] Auto-Renewal & Uplift Cap: Subscriptions auto-renew for 12-month periods unless canceled at least 60 days prio"
+        }
+      ]
+    },
+    {
+      "stage": "3. + Cross-Encoder Reranker",
+      "total_questions": 42,
+      "answerable_questions": 34,
+      "unanswerable_questions": 8,
+      "retrieval_hit_at_3": 1.0,
+      "mrr_at_3": 0.8971,
+      "answer_accuracy": 1.0,
+      "citation_accuracy": 1.0,
+      "refusal_accuracy": 0.875,
+      "p50_latency_ms": 9.24,
+      "p95_latency_ms": 11.1,
+      "unsupported_claims_pruned": 0,
+      "cost_per_query_usd": 0.0,
+      "failures": [
+        {
+          "id": "rag-42",
+          "category": "unanswerable",
+          "question": "What is the exact price of Bitcoin guaranteed by the SLA?",
+          "expected_found": false,
+          "got_found": true,
+          "got_answer": "Enterprise SLA & Indemnity Agreement: Governing Law is Delaware. [S1]"
+        }
+      ]
+    },
+    {
+      "stage": "4. + Agent Loop & Claim Verifier",
+      "total_questions": 42,
+      "answerable_questions": 34,
+      "unanswerable_questions": 8,
+      "retrieval_hit_at_3": 1.0,
+      "mrr_at_3": 0.8971,
+      "answer_accuracy": 0.9118,
+      "citation_accuracy": 1.0,
+      "refusal_accuracy": 0.875,
+      "p50_latency_ms": 9.85,
+      "p95_latency_ms": 59.53,
+      "unsupported_claims_pruned": 2,
+      "cost_per_query_usd": 0.0,
+      "failures": [
+        {
+          "id": "rag-02",
+          "category": "single_hop",
+          "question": "What is the governing law of the Enterprise SLA?",
+          "expected_doc": "enterprise-sla.txt",
+          "expected_substring": "Delaware",
+          "got_found": true,
+          "got_docs": [
+            "enterprise-sla.txt"
+          ],
+          "got_answer": "Extracted structured fields from workspace documents: - **term_duration**: 24 months [S1] - **uptime_sla**: 99.95% [S1] - **liability_cap**: $250,000 [S1]"
+        },
+        {
+          "id": "rag-27",
+          "category": "extraction",
+          "question": "Extract the governing law and term duration from the SLA",
+          "expected_doc": "enterprise-sla.txt",
+          "expected_substring": "Delaware",
+          "got_found": true,
+          "got_docs": [
+            "enterprise-sla.txt"
+          ],
+          "got_answer": "Extracted structured fields from workspace documents: - **term_duration**: 24 months [S1] - **uptime_sla**: 99.95% [S1] - **liability_cap**: $250,000 [S1]"
+        },
+        {
+          "id": "rag-29",
+          "category": "extraction",
+          "question": "Extract the overdue invoice monthly interest rate",
+          "expected_doc": "procurement-billing.txt",
+          "expected_substring": "1.25%",
+          "got_found": true,
+          "got_docs": [
+            "enterprise-sla.txt",
+            "procurement-billing.txt"
+          ],
+          "got_answer": "Extracted structured fields from workspace documents: - **term_duration**: 30 days [S1] - **uptime_sla**: 99.0% [S1]"
+        },
+        {
+          "id": "rag-42",
+          "category": "unanswerable",
+          "question": "What is the exact price of Bitcoin guaranteed by the SLA?",
+          "expected_found": false,
+          "got_found": true,
+          "got_answer": "Enterprise SLA & Indemnity Agreement: Governing Law is Delaware. [S1]"
+        }
+      ]
+    }
+  ],
+  "structured_extraction": {
+    "passed": 3,
+    "total": 3
+  },
+  "compliance_auditing": {
+    "passed": 2,
+    "total": 2
+  }
+}

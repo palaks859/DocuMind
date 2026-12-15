@@ -20,8 +20,12 @@ public class AiServiceClient {
         HttpClient http1Client = HttpClient.newBuilder()
                 .version(HttpClient.Version.HTTP_1_1)
                 .build();
+        String token = (properties.internalToken() != null && !properties.internalToken().isBlank())
+                ? properties.internalToken()
+                : "documind-internal-dev-token-2026";
         this.restClient = RestClient.builder()
                 .baseUrl(properties.baseUrl())
+                .defaultHeader("X-Internal-Service-Token", token)
                 .requestFactory(new JdkClientHttpRequestFactory(http1Client))
                 .build();
     }
@@ -149,13 +153,33 @@ public class AiServiceClient {
             double relevance_score
     ) {}
 
+        public record AgentStepItem(
+            int step_index,
+            String stage,
+            String tool_name,
+            String detail,
+            double duration_ms,
+            int items_found
+    ) {}
+
+    public record AgentTraceItem(
+            String route,
+            List<String> sub_queries,
+            List<String> tools_invoked,
+            int claims_checked,
+            int unsupported_claims_removed,
+            String guardrail_triggered,
+            List<AgentStepItem> steps
+    ) {}
+
     public record RagAnswerResult(
             String answer,
             boolean found_answer,
             String prompt_version,
             String model_provider,
             String model_name,
-            List<RagCitationItem> citations
+            List<RagCitationItem> citations,
+            AgentTraceItem agent_trace
     ) {}
 
     public record DocChunkPayload(
@@ -218,3 +242,4 @@ public class AiServiceClient {
             List<ComplianceItemResultItem> results
     ) {}
 }
+

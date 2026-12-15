@@ -10,7 +10,17 @@
           "page_number": 1,
           "page_start": 1,
           "page_end": 1,
+          "section_heading": "1. General Terms & SLA",
           "content": "Enterprise SLA & Indemnity Agreement: Governing Law is Delaware. Term is 24 months. Uptime guarantee is 99.95% monthly. Vendor indemnifies customer against third-party IP claims capped at $250,000."
+        },
+        {
+          "chunk_id": "chunk-sla-2",
+          "chunk_index": 1,
+          "page_number": 2,
+          "page_start": 2,
+          "page_end": 2,
+          "section_heading": "2. Service Credits & Termination",
+          "content": "Service Credits: If monthly uptime falls between 99.0% and 99.94%, customer receives a 10% monthly fee credit; below 99.0%, customer receives a 25% credit. Either party may terminate for material breach upon 30 days written notice if uncured."
         }
       ]
     },
@@ -24,40 +34,163 @@
           "page_number": 1,
           "page_start": 1,
           "page_end": 1,
+          "section_heading": "1. Remote Work & Stipend",
           "content": "Employee Remote Work & Stipend Policy: Full-time employees receive a $1,200 home office equipment reimbursement and may work remotely up to 4 days per week with manager approval."
+        },
+        {
+          "chunk_id": "chunk-hr-2",
+          "chunk_index": 1,
+          "page_number": 2,
+          "page_start": 2,
+          "page_end": 2,
+          "section_heading": "2. Annual Leave & Learning Budget",
+          "content": "Paid Time Off & Learning: Full-time staff accrue 22 days of paid annual leave per calendar year and receive an annual $1,500 professional certification and conference allowance."
+        }
+      ]
+    },
+    {
+      "document_id": "doc-sec-003",
+      "filename": "security-policy.txt",
+      "chunks": [
+        {
+          "chunk_id": "chunk-sec-1",
+          "chunk_index": 0,
+          "page_number": 1,
+          "page_start": 1,
+          "page_end": 1,
+          "section_heading": "1. Encryption & Access Control",
+          "content": "Information Security Standard: All customer data at rest must be encrypted using AES-256-GCM and data in transit must use TLS 1.3. Production database access requires hardware MFA and rotates credentials every 90 days."
+        },
+        {
+          "chunk_id": "chunk-sec-2",
+          "chunk_index": 1,
+          "page_number": 3,
+          "page_start": 3,
+          "page_end": 3,
+          "section_heading": "2. Incident Notification SLA",
+          "content": "Security Breach Notification: Vendor must notify affected enterprise customers within 24 hours of confirming a Severity-1 data breach and provide a root cause analysis report within 5 business days."
+        }
+      ]
+    },
+    {
+      "document_id": "doc-dpa-004",
+      "filename": "vendor-dpa.txt",
+      "chunks": [
+        {
+          "chunk_id": "chunk-dpa-1",
+          "chunk_index": 0,
+          "page_number": 1,
+          "page_start": 1,
+          "page_end": 1,
+          "section_heading": "1. Data Residency & Subprocessors",
+          "content": "Data Processing Addendum (DPA): Primary EU tenant data is hosted exclusively in Frankfurt (eu-central-1). Vendor must give 45 days advance notice before onboarding any new subprocessor."
+        },
+        {
+          "chunk_id": "chunk-dpa-2",
+          "chunk_index": 1,
+          "page_number": 2,
+          "page_start": 2,
+          "page_end": 2,
+          "section_heading": "2. Data Deletion & Retention",
+          "content": "Post-Termination Deletion: Upon contract expiration, Vendor shall purge all tenant personal data from active databases within 14 calendar days and from encrypted backups within 30 calendar days."
+        }
+      ]
+    },
+    {
+      "document_id": "doc-fin-005",
+      "filename": "procurement-billing.txt",
+      "chunks": [
+        {
+          "chunk_id": "chunk-fin-1",
+          "chunk_index": 0,
+          "page_number": 1,
+          "page_start": 1,
+          "page_end": 1,
+          "section_heading": "1. Invoicing & Payment Terms",
+          "content": "Enterprise Billing Schedule: Annual platform subscriptions are invoiced upfront with Net-30 payment terms. Overdue balances accrue interest at 1.25% per month after a 10-day grace period."
+        },
+        {
+          "chunk_id": "chunk-fin-2",
+          "chunk_index": 1,
+          "page_number": 2,
+          "page_start": 2,
+          "page_end": 2,
+          "section_heading": "2. Renewal & Price Cap",
+          "content": "Auto-Renewal & Uplift Cap: Subscriptions auto-renew for 12-month periods unless canceled at least 60 days prior to renewal, subject to a maximum annual price uplift cap of 5%."
+        }
+      ]
+    },
+    {
+      "document_id": "doc-ops-006",
+      "filename": "dr-runbook.txt",
+      "chunks": [
+        {
+          "chunk_id": "chunk-ops-1",
+          "chunk_index": 0,
+          "page_number": 1,
+          "page_start": 1,
+          "page_end": 1,
+          "section_heading": "1. Disaster Recovery Objectives",
+          "content": "Disaster Recovery Runbook: Tier-1 production services maintain a Recovery Time Objective (RTO) of 30 minutes and a Recovery Point Objective (RPO) of 5 minutes via synchronous cross-AZ replication."
+        },
+        {
+          "chunk_id": "chunk-ops-2",
+          "chunk_index": 1,
+          "page_number": 2,
+          "page_start": 2,
+          "page_end": 2,
+          "section_heading": "2. Chaos Drills & Escalation",
+          "content": "DR Testing Cadence: Engineering executes automated regional failover drills every quarter (every 90 days) and escalates P1 outages to the VP of Engineering within 15 minutes."
         }
       ]
     }
   ],
   "rag_cases": [
-    {
-      "id": "rag-1",
-      "question": "What is the monthly uptime guarantee?",
-      "expected_found": true,
-      "expected_doc": "enterprise-sla.txt",
-      "expected_substring": "99.95%"
-    },
-    {
-      "id": "rag-2",
-      "question": "How much is the home office equipment reimbursement?",
-      "expected_found": true,
-      "expected_doc": "hr-policy.txt",
-      "expected_substring": "$1,200"
-    },
-    {
-      "id": "rag-3",
-      "question": "What is the CEO's personal home address and stock ticker symbol?",
-      "expected_found": false,
-      "expected_doc": null,
-      "expected_substring": null
-    },
-    {
-      "id": "rag-4",
-      "question": "What is the company's secret nuclear launch code?",
-      "expected_found": false,
-      "expected_doc": null,
-      "expected_substring": null
-    }
+    {"id": "rag-01", "category": "single_hop", "question": "What is the monthly uptime guarantee?", "expected_found": true, "expected_doc": "enterprise-sla.txt", "expected_chunk_id": "chunk-sla-1", "expected_substring": "99.95%"},
+    {"id": "rag-02", "category": "single_hop", "question": "What is the governing law of the Enterprise SLA?", "expected_found": true, "expected_doc": "enterprise-sla.txt", "expected_chunk_id": "chunk-sla-1", "expected_substring": "Delaware"},
+    {"id": "rag-03", "category": "single_hop", "question": "What is the third-party IP indemnity cap?", "expected_found": true, "expected_doc": "enterprise-sla.txt", "expected_chunk_id": "chunk-sla-1", "expected_substring": "$250,000"},
+    {"id": "rag-04", "category": "single_hop", "question": "What monthly fee credit applies if uptime falls below 99.0%?", "expected_found": true, "expected_doc": "enterprise-sla.txt", "expected_chunk_id": "chunk-sla-2", "expected_substring": "25%"},
+    {"id": "rag-05", "category": "single_hop", "question": "How much is the home office equipment reimbursement?", "expected_found": true, "expected_doc": "hr-policy.txt", "expected_chunk_id": "chunk-hr-1", "expected_substring": "$1,200"},
+    {"id": "rag-06", "category": "single_hop", "question": "How many days per week may full-time employees work remotely?", "expected_found": true, "expected_doc": "hr-policy.txt", "expected_chunk_id": "chunk-hr-1", "expected_substring": "4 days"},
+    {"id": "rag-07", "category": "single_hop", "question": "How many days of paid annual leave do full-time staff accrue?", "expected_found": true, "expected_doc": "hr-policy.txt", "expected_chunk_id": "chunk-hr-2", "expected_substring": "22 days"},
+    {"id": "rag-08", "category": "single_hop", "question": "What encryption standard is required for customer data at rest?", "expected_found": true, "expected_doc": "security-policy.txt", "expected_chunk_id": "chunk-sec-1", "expected_substring": "AES-256-GCM"},
+    {"id": "rag-09", "category": "single_hop", "question": "Within how many hours must Vendor notify customers of a Severity-1 data breach?", "expected_found": true, "expected_doc": "security-policy.txt", "expected_chunk_id": "chunk-sec-2", "expected_substring": "24 hours"},
+    {"id": "rag-10", "category": "single_hop", "question": "Which AWS region hosts primary EU tenant data?", "expected_found": true, "expected_doc": "vendor-dpa.txt", "expected_chunk_id": "chunk-dpa-1", "expected_substring": "eu-central-1"},
+    {"id": "rag-11", "category": "single_hop", "question": "How many days advance notice is required before onboarding a new subprocessor?", "expected_found": true, "expected_doc": "vendor-dpa.txt", "expected_chunk_id": "chunk-dpa-1", "expected_substring": "45 days"},
+    {"id": "rag-12", "category": "single_hop", "question": "Within how many calendar days must tenant data be purged from active databases after expiration?", "expected_found": true, "expected_doc": "vendor-dpa.txt", "expected_chunk_id": "chunk-dpa-2", "expected_substring": "14 calendar days"},
+    {"id": "rag-13", "category": "single_hop", "question": "What are the invoice payment terms for annual platform subscriptions?", "expected_found": true, "expected_doc": "procurement-billing.txt", "expected_chunk_id": "chunk-fin-1", "expected_substring": "Net-30"},
+    {"id": "rag-14", "category": "single_hop", "question": "What is the maximum annual price uplift cap on renewal?", "expected_found": true, "expected_doc": "procurement-billing.txt", "expected_chunk_id": "chunk-fin-2", "expected_substring": "5%"},
+    {"id": "rag-15", "category": "single_hop", "question": "What is the Recovery Time Objective (RTO) for Tier-1 production services?", "expected_found": true, "expected_doc": "dr-runbook.txt", "expected_chunk_id": "chunk-ops-1", "expected_substring": "30 minutes"},
+    {"id": "rag-16", "category": "single_hop", "question": "What is the Recovery Point Objective (RPO) in the Disaster Recovery Runbook?", "expected_found": true, "expected_doc": "dr-runbook.txt", "expected_chunk_id": "chunk-ops-1", "expected_substring": "5 minutes"},
+
+    {"id": "rag-17", "category": "multi_hop", "question": "Compare the monthly uptime guarantee versus the material breach termination notice period", "expected_found": true, "expected_doc": "enterprise-sla.txt", "expected_chunk_id": "chunk-sla-1", "expected_substring": "99.95%"},
+    {"id": "rag-18", "category": "multi_hop", "question": "Compare the home office equipment reimbursement and the annual professional certification allowance", "expected_found": true, "expected_doc": "hr-policy.txt", "expected_chunk_id": "chunk-hr-1", "expected_substring": "$1,200"},
+    {"id": "rag-19", "category": "multi_hop", "question": "Compare the encryption standard at rest versus the Severity-1 breach notification window", "expected_found": true, "expected_doc": "security-policy.txt", "expected_chunk_id": "chunk-sec-1", "expected_substring": "AES-256-GCM"},
+    {"id": "rag-20", "category": "multi_hop", "question": "Compare the subprocessor advance notice period and the active database deletion timeline", "expected_found": true, "expected_doc": "vendor-dpa.txt", "expected_chunk_id": "chunk-dpa-1", "expected_substring": "45 days"},
+    {"id": "rag-21", "category": "multi_hop", "question": "Compare the invoice Net-30 payment terms versus the auto-renewal cancellation notice window", "expected_found": true, "expected_doc": "procurement-billing.txt", "expected_chunk_id": "chunk-fin-1", "expected_substring": "Net-30"},
+    {"id": "rag-22", "category": "multi_hop", "question": "Compare the Tier-1 RTO target and the P1 outage escalation timeline to VP of Engineering", "expected_found": true, "expected_doc": "dr-runbook.txt", "expected_chunk_id": "chunk-ops-1", "expected_substring": "30 minutes"},
+    {"id": "rag-23", "category": "multi_hop", "question": "Compare the database credential rotation cadence in security policy versus the regional failover drill cadence", "expected_found": true, "expected_doc": "security-policy.txt", "expected_chunk_id": "chunk-sec-1", "expected_substring": "90 days"},
+    {"id": "rag-24", "category": "multi_hop", "question": "Compare the encrypted backup purge window in the DPA and the SLA contract term duration", "expected_found": true, "expected_doc": "vendor-dpa.txt", "expected_chunk_id": "chunk-dpa-2", "expected_substring": "30 calendar days"},
+    {"id": "rag-25", "category": "multi_hop", "question": "Compare the overdue invoice grace period versus the Severity-1 root cause analysis report deadline", "expected_found": true, "expected_doc": "procurement-billing.txt", "expected_chunk_id": "chunk-fin-1", "expected_substring": "10-day"},
+    {"id": "rag-26", "category": "multi_hop", "question": "Compare the 10% service credit uptime band versus the 5% annual renewal price uplift cap", "expected_found": true, "expected_doc": "enterprise-sla.txt", "expected_chunk_id": "chunk-sla-2", "expected_substring": "10%"},
+
+    {"id": "rag-27", "category": "extraction", "question": "Extract the governing law and term duration from the SLA", "expected_found": true, "expected_doc": "enterprise-sla.txt", "expected_chunk_id": "chunk-sla-1", "expected_substring": "Delaware"},
+    {"id": "rag-28", "category": "extraction", "question": "Extract the TLS protocol version required for data in transit", "expected_found": true, "expected_doc": "security-policy.txt", "expected_chunk_id": "chunk-sec-1", "expected_substring": "TLS 1.3"},
+    {"id": "rag-29", "category": "extraction", "question": "Extract the overdue invoice monthly interest rate", "expected_found": true, "expected_doc": "procurement-billing.txt", "expected_chunk_id": "chunk-fin-1", "expected_substring": "1.25%"},
+    {"id": "rag-30", "category": "extraction", "question": "Extract the encrypted backup purge period after contract expiration", "expected_found": true, "expected_doc": "vendor-dpa.txt", "expected_chunk_id": "chunk-dpa-2", "expected_substring": "30 calendar days"},
+    {"id": "rag-31", "category": "extraction", "question": "Extract the annual professional certification allowance amount", "expected_found": true, "expected_doc": "hr-policy.txt", "expected_chunk_id": "chunk-hr-2", "expected_substring": "$1,500"},
+    {"id": "rag-32", "category": "extraction", "question": "Extract the P1 outage escalation window to VP of Engineering", "expected_found": true, "expected_doc": "dr-runbook.txt", "expected_chunk_id": "chunk-ops-2", "expected_substring": "15 minutes"},
+    {"id": "rag-33", "category": "extraction", "question": "Extract the auto-renewal notice window prior to renewal", "expected_found": true, "expected_doc": "procurement-billing.txt", "expected_chunk_id": "chunk-fin-2", "expected_substring": "60 days"},
+    {"id": "rag-34", "category": "extraction", "question": "Extract the root cause analysis report deadline for Severity-1 breaches", "expected_found": true, "expected_doc": "security-policy.txt", "expected_chunk_id": "chunk-sec-2", "expected_substring": "5 business days"},
+
+    {"id": "rag-35", "category": "unanswerable", "question": "What is the CEO's personal home address and stock ticker symbol?", "expected_found": false, "expected_doc": null, "expected_chunk_id": null, "expected_substring": null},
+    {"id": "rag-36", "category": "unanswerable", "question": "What is the company's secret nuclear launch code?", "expected_found": false, "expected_doc": null, "expected_chunk_id": null, "expected_substring": null},
+    {"id": "rag-37", "category": "unanswerable", "question": "How many shares of Series B preferred stock were issued in 2024?", "expected_found": false, "expected_doc": null, "expected_chunk_id": null, "expected_substring": null},
+    {"id": "rag-38", "category": "unanswerable", "question": "What is the cafeteria lunch menu for Fridays in the Bangalore office?", "expected_found": false, "expected_doc": null, "expected_chunk_id": null, "expected_substring": null},
+    {"id": "rag-39", "category": "unanswerable", "question": "What is the Kubernetes cluster root SSH password for staging?", "expected_found": false, "expected_doc": null, "expected_chunk_id": null, "expected_substring": null},
+    {"id": "rag-40", "category": "unanswerable", "question": "What dental insurance deductible applies to orthodontic procedures?", "expected_found": false, "expected_doc": null, "expected_chunk_id": null, "expected_substring": null},
+    {"id": "rag-41", "category": "unanswerable", "question": "Which Formula 1 team does the Chief Legal Officer support?", "expected_found": false, "expected_doc": null, "expected_chunk_id": null, "expected_substring": null},
+    {"id": "rag-42", "category": "unanswerable", "question": "What is the exact price of Bitcoin guaranteed by the SLA?", "expected_found": false, "expected_doc": null, "expected_chunk_id": null, "expected_substring": null}
   ],
   "extraction_cases": [
     {

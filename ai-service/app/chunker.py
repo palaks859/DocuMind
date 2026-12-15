@@ -1,13 +1,28 @@
 import bisect
 import math
-from typing import List, Tuple
+import re
+from typing import List, Optional, Tuple
 from app.schemas import DocumentChunkOut, PageContent
+
+_HEADING_RE = re.compile(
+    r"^(?:#{1,4}\s+.+|(?:\d+(?:\.\d+)*\.?\s+|Section\s+\d+[:.\s-]+|Article\s+[IVX\d]+[:.\s-]+)[A-Z][^\n]{2,80}|[A-Z][A-Z0-9\s,&/-]{4,70})$"
+)
 
 
 def estimate_token_count(text: str) -> int:
     if not text:
         return 0
     return max(1, math.ceil(len(text) / 4))
+
+
+def detect_section_heading(text: str, last_heading: Optional[str] = None) -> Optional[str]:
+    for raw_line in text.splitlines()[:8]:
+        line = raw_line.strip()
+        if not line or len(line) > 90:
+            continue
+        if _HEADING_RE.match(line) and not line.endswith("."):
+            return re.sub(r"^#{1,4}\s+", "", line).strip()
+    return last_heading
 
 
 def chunk_pages(
@@ -22,9 +37,8 @@ def chunk_pages(
     if not non_empty_pages:
         return []
 
-    # Build unified document text while tracking page character spans
     combined_parts: List[str] = []
-    page_spans: List[Tuple[int, int, int]] = []  # (start_offset, end_offset, page_number)
+    page_spans: List[Tuple[int, int, int]] = []
     cursor = 0
 
     for i, page in enumerate(non_empty_pages):
@@ -48,12 +62,12 @@ def chunk_pages(
     chunks: List[DocumentChunkOut] = []
     pos = 0
     chunk_idx = 0
+    current_heading: Optional[str] = None
 
     while pos < total_len:
         raw_end = min(pos + chunk_size, total_len)
         end = raw_end
 
-        # Prefer breaking on paragraph, sentence, or word boundary near the end of window
         if end < total_len:
             min_break = pos + int(chunk_size * 0.6)
             for sep in ("\n\n", "\n", ". ", " "):
@@ -64,11 +78,11 @@ def chunk_pages(
 
         slice_text = full_text[pos:end].strip()
         if slice_text:
-            # Trim leading/trailing whitespace offsets accurately
             leading_ws = len(full_text[pos:end]) - len(full_text[pos:end].lstrip())
             actual_start = pos + leading_ws
             actual_end = actual_start + len(slice_text)
             page_start, page_end = resolve_pages(actual_start, actual_end)
+            current_heading = detect_section_heading(slice_text, current_heading)
 
             chunks.append(
                 DocumentChunkOut(
@@ -78,6 +92,7 @@ def chunk_pages(
                     page_number=page_start,
                     page_start=page_start,
                     page_end=page_end,
+                    section_heading=current_heading,
                     start_offset=actual_start,
                     end_offset=actual_end,
                 )

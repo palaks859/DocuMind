@@ -1,4 +1,4 @@
-from pathlib import Path
+﻿from pathlib import Path
 from typing import Optional
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -6,6 +6,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     service_name: str = "documind-ai-service"
     service_version: str = "0.3.0"
+    internal_service_token: str = "documind-internal-dev-token-2026"
     local_storage_root: str = "../data/uploads"
     default_chunk_size: int = 1000
     default_chunk_overlap: int = 150
@@ -36,3 +37,4 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+

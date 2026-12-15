@@ -105,7 +105,96 @@ public class DocumentChunkVectorRepository {
             query.setParameter("documentIds", documentIds);
         }
 
-        List<Object[]> rows = query.getResultList();
+        return mapHitRows(query.getResultList());
+    }
+
+    @SuppressWarnings("unchecked")
+    public List<SemanticChunkHit> searchHybridChunks(
+            UUID workspaceId,
+            String queryText,
+            List<Double> queryEmbedding,
+            int topK,
+            List<UUID> documentIds
+    ) {
+        if (queryText == null || queryText.isBlank()) {
+            return searchSimilarChunks(workspaceId, queryEmbedding, topK, documentIds);
+        }
+        String vectorLiteral = toPgVectorLiteral(queryEmbedding);
+        boolean filterByDocs = documentIds != null && !documentIds.isEmpty();
+        String docFilter = filterByDocs ? " AND c.document_id IN (:documentIds) " : "";
+        int candidateLimit = Math.max(topK * 3, 20);
+
+        String sql = """
+                WITH dense AS (
+                    SELECT
+                        c.id,
+                        1.0 - (c.embedding <=> CAST(:queryVec AS vector)) AS dense_score,
+                        ROW_NUMBER() OVER (ORDER BY c.embedding <=> CAST(:queryVec AS vector) ASC) AS dense_rank
+                    FROM document_chunks c
+                    JOIN documents d ON d.id = c.document_id AND d.workspace_id = c.workspace_id
+                    WHERE c.workspace_id = :workspaceId
+                      AND d.status = 'READY'
+                      AND c.embedding IS NOT NULL
+                """ + docFilter + """
+                    ORDER BY c.embedding <=> CAST(:queryVec AS vector) ASC
+                    LIMIT :candidateLimit
+                ),
+                lexical AS (
+                    SELECT
+                        c.id,
+                        ts_rank_cd(to_tsvector('english', c.content), websearch_to_tsquery('english', :queryText)) AS fts_score,
+                        ROW_NUMBER() OVER (
+                            ORDER BY ts_rank_cd(to_tsvector('english', c.content), websearch_to_tsquery('english', :queryText)) DESC
+                        ) AS fts_rank
+                    FROM document_chunks c
+                    JOIN documents d ON d.id = c.document_id AND d.workspace_id = c.workspace_id
+                    WHERE c.workspace_id = :workspaceId
+                      AND d.status = 'READY'
+                      AND to_tsvector('english', c.content) @@ websearch_to_tsquery('english', :queryText)
+                """ + docFilter + """
+                    ORDER BY fts_score DESC
+                    LIMIT :candidateLimit
+                ),
+                fused AS (
+                    SELECT
+                        COALESCE(dense.id, lexical.id) AS chunk_id,
+                        COALESCE(dense.dense_score, 0.0) AS dense_score,
+                        (COALESCE(1.0 / (60.0 + dense.dense_rank), 0.0) + COALESCE(1.0 / (60.0 + lexical.fts_rank), 0.0)) AS rrf_score
+                    FROM dense
+                    FULL OUTER JOIN lexical ON dense.id = lexical.id
+                )
+                SELECT
+                    c.id,
+                    c.document_id,
+                    d.filename,
+                    c.chunk_index,
+                    c.page_number,
+                    c.page_start,
+                    c.page_end,
+                    c.content,
+                    LEAST(1.0, GREATEST(fused.dense_score, fused.rrf_score * 30.0)) AS similarity
+                FROM fused
+                JOIN document_chunks c ON c.id = fused.chunk_id AND c.workspace_id = :workspaceId
+                JOIN documents d ON d.id = c.document_id AND d.workspace_id = c.workspace_id
+                ORDER BY fused.rrf_score DESC, fused.dense_score DESC
+                LIMIT :topK
+                """;
+
+        var query = entityManager.createNativeQuery(sql)
+                .setParameter("workspaceId", workspaceId)
+                .setParameter("queryVec", vectorLiteral)
+                .setParameter("queryText", queryText.trim())
+                .setParameter("candidateLimit", candidateLimit)
+                .setParameter("topK", topK);
+
+        if (filterByDocs) {
+            query.setParameter("documentIds", documentIds);
+        }
+
+        return mapHitRows(query.getResultList());
+    }
+
+    private List<SemanticChunkHit> mapHitRows(List<Object[]> rows) {
         List<SemanticChunkHit> results = new ArrayList<>(rows.size());
         for (Object[] row : rows) {
             results.add(new SemanticChunkHit(
