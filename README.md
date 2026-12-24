@@ -3,7 +3,7 @@
 Workspace-isolated document intelligence built with **Java 21 (Spring Boot 3)**, **Python (FastAPI)**, **PostgreSQL 17 + pgvector**, and **React 19 + TypeScript** — featuring hybrid dense + FTS Reciprocal Rank Fusion (RRF), cross-encoder reranking, multi-hop agentic query decomposition, claim-level verification, SSE streaming, and an MCP JSON-RPC tool server.
 
 ## Architecture & Key Decisions
-- **Tenant Isolation & RBAC (docs/adr/ADR-011-spring-fastapi-service-boundary.md):** Strict workspace_id SQL filtering and role checks (ADMIN, REVIEWER, VIEWER) in Spring Boot before context chunks reach FastAPI over an X-Internal-Service-Token boundary.
+- **Tenant Isolation & RBAC (docs/adr/ADR-011-spring-fastapi-service-boundary.md):**  Strict workspace_id SQL filtering and role checks (ADMIN, REVIEWER, VIEWER) in Spring Boot before context chunks reach FastAPI over an X-Internal-Service-Token boundary.
 - **Agentic RAG & MCP Server:** Query router (simple_lookup, multi_hop, extraction, compliance_check), sub-query decomposition, sentence-level claim verification, SSE streaming (/messages/stream), and MCP JSON-RPC tools (i-service/app/mcp_server.py).
 
 # DocuMind 42-Question Golden Set Ablation Report
